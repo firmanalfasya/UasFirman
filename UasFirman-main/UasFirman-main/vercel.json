@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "rewrites": [
+    { "source": "/", "destination": "/templates/login.html" },
+    { "source": "/login", "destination": "/templates/login.html" },
+    { "source": "/static/(.*)", "destination": "/static/$1" },
+    { "source": "/(.*)", "destination": "/templates/$1" }
+  ]
+}
