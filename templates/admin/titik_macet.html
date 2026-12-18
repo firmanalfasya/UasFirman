@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Manajemen Titik Macet - SmartTraffic Bandar Lampung</title>
+
+    <!-- Tailwind CSS with plugins -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            navy: '#1E3A8A',
+                            navyDark: '#0f172a',
+                            teal: '#0F766E',
+                            tealLight: '#14b8a6',
+                            maroon: '#881337',
+                            gold: '#D97706',
+                        },
+                        status: {
+                            lancar: '#16A34A',
+                            padat: '#EAB308',
+                            macet: '#EA580C',
+                            macetParah: '#DC2626',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+
+    <style>
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- DESKTOP & TABLET SIDEBAR -->
+    <aside class="hidden lg:flex fixed left-0 top-0 h-full w-64 bg-white z-50 flex-col justify-between border-r border-slate-200 shadow-sm">
+        <div class="flex flex-col">
+            <div class="h-16 px-4 flex items-center gap-3 border-b border-slate-100 bg-slate-50/50">
+                <div class="w-9 h-9 rounded-lg bg-brand-navy flex items-center justify-center text-white font-bold text-sm shadow-sm">
+                    ST
+                </div>
+                <div class="flex flex-col">
+                    <span class="font-bold text-base text-brand-navy leading-tight">SmartTraffic</span>
+                    <span class="text-[11px] font-medium text-slate-500">Kota Bandar Lampung</span>
+                </div>
+            </div>
+
+            <nav class="flex flex-col gap-1 p-3 text-sm">
+                <span class="px-3 pt-2 pb-1 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Menu Administrasi</span>
+                    <a href="/templates/admin/dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+                        <span class="material-symbols-outlined text-[20px]">dashboard</span>
+                        <span>Dashboard Admin</span>
+                    </a>
+                    <a href="/templates/admin/pengguna.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+                        <span class="material-symbols-outlined text-[20px]">group</span>
+                        <span>Manajemen Pengguna</span>
+                    </a>
+                    <a href="/templates/admin/titik_macet.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors bg-brand-navy text-white shadow-sm">
+                        <span class="material-symbols-outlined text-[20px]">pin_drop</span>
+                        <span>Manajemen Titik Macet</span>
+                    </a>
+                    <a href="/templates/admin/audit.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+                        <span class="material-symbols-outlined text-[20px]">security</span>
+                        <span>Log Audit & Keamanan</span>
+                    </a>
+                    <a href="/templates/admin/pengaturan.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+                        <span class="material-symbols-outlined text-[20px]">settings</span>
+                        <span>Pengaturan Sistem</span>
+                    </a>
+            </nav>
+        </div>
+
+        <div class="p-3 bg-slate-50 border-t border-slate-200 flex flex-col gap-2">
+            <div class="bg-white rounded-lg p-2.5 border border-slate-200 text-xs">
+                <div class="flex items-center justify-between text-slate-500 mb-1">
+                    <span>Simpul Server</span>
+                    <span class="font-mono font-semibold text-brand-navy">BDL-NODE-01</span>
+                </div>
+                <div class="flex items-center justify-between text-slate-500">
+                    <span>Status Jaringan</span>
+                    <span class="flex items-center gap-1 font-mono font-medium text-emerald-600">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        99.8% Aktif
+                    </span>
+                </div>
+            </div>
+            <a href="/templates/login.html" class="flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50 text-sm font-medium transition-colors">
+                <span class="material-symbols-outlined text-[18px]">logout</span>
+                <span>Keluar dari Sistem</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- MAIN WRAPPER -->
+    <div class="flex-1 flex flex-col lg:pl-64 min-w-0 pb-16 lg:pb-0">
+
+        <!-- TOP INSTITUTIONAL HEADER -->
+        <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm h-16">
+            <div class="h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <button type="button" class="lg:hidden p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 focus:outline-none" onclick="document.getElementById('mobile-drawer').classList.toggle('hidden');">
+                        <span class="material-symbols-outlined text-[24px]">menu</span>
+                    </button>
+
+                    <div class="flex items-center space-x-2">
+                        <img src="/static/img/logo-pemda.png" alt="Logo Pemda Kota Bandar Lampung" class="h-9 w-auto object-contain" title="Pemerintah Kota Bandar Lampung"/>
+                        <div class="h-6 w-px bg-slate-300"></div>
+                        <img src="/static/img/logo-uti.png" alt="Logo Universitas Teknokrat Indonesia" class="h-9 w-auto object-contain" title="Universitas Teknokrat Indonesia"/>
+                    </div>
+
+                    <div class="hidden sm:flex flex-col ml-1">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-base sm:text-lg font-extrabold text-brand-navy tracking-tight">SmartTraffic</span>
+                            <span class="text-[10px] font-bold bg-teal-100 text-brand-teal px-1.5 py-0.2 rounded border border-teal-200">ITS v2.6</span>
+                        </div>
+                        <span class="text-[11px] text-slate-500 font-medium -mt-0.5">Kota Bandar Lampung</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-4">
+                    <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="text-[11px] font-semibold text-emerald-800">TMC Live Terhubung</span>
+                    </div>
+
+                    <span class="px-2.5 py-1 rounded-full bg-purple-100 text-purple-900 border border-purple-200 text-xs font-bold tracking-wide">ADMIN SISTEM</span>
+
+                    <div class="flex items-center gap-2.5 pl-2 border-l border-slate-200">
+                        <div class="w-8 h-8 rounded-full bg-brand-navy text-white flex items-center justify-center font-bold text-xs shadow-sm">
+                            <span class="material-symbols-outlined text-[18px]">person</span>
+                        </div>
+                        <div class="hidden xl:flex flex-col text-left">
+                            <span class="text-xs font-bold text-slate-900 leading-tight">Administrator Sistem</span>
+                            <span class="text-[10px] text-slate-500 uppercase tracking-tight">Operator Terverifikasi</span>
+                        </div>
+                        <a href="/templates/login.html" title="Keluar" class="lg:hidden p-1.5 rounded-lg text-rose-600 hover:bg-rose-50">
+                            <span class="material-symbols-outlined text-[20px]">logout</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- MOBILE DRAWER MENU -->
+        <div id="mobile-drawer" class="hidden lg:hidden bg-white border-b border-slate-200 p-4 shadow-lg flex-col gap-2">
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Navigasi SmartTraffic</p>
+                <a href="/templates/admin/dashboard.html" class="flex items-center gap-2 p-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100">Dashboard Admin</a>
+                <a href="/templates/admin/pengguna.html" class="flex items-center gap-2 p-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100">Manajemen Pengguna</a>
+                <a href="/templates/admin/titik_macet.html" class="flex items-center gap-2 p-2 rounded-lg text-sm bg-blue-50 text-brand-navy font-semibold">Manajemen Titik Macet</a>
+                <a href="/templates/admin/audit.html" class="flex items-center gap-2 p-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100">Log Audit & Keamanan</a>
+                <a href="/templates/admin/pengaturan.html" class="flex items-center gap-2 p-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100">Pengaturan Sistem</a>
+            <div class="pt-2 border-t border-slate-100">
+                <a href="/templates/login.html" class="flex items-center gap-2 p-2 rounded-lg text-sm text-rose-600 hover:bg-rose-50 font-semibold">Keluar</a>
+            </div>
+        </div>
+
+        <!-- MAIN DYNAMIC CONTENT -->
+        <main class="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6">
+<div class="flex flex-col gap-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div>
+            <div class="flex items-center gap-1.5 text-xs text-slate-500 mb-1">
+                <span>Administrasi</span>
+                <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+                <span class="text-brand-navy font-semibold">Manajemen Titik Macet</span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+                Kelola Basis Data Titik Macet Kota Bandar Lampung
+            </h1>
+            <p class="text-xs text-slate-500 mt-0.5">
+                Pemantauan 15 koridor jalan protokol dan kawasan rawan kemacetan Kota Bandar Lampung.
+            </p>
+        </div>
+
+        <button onclick="document.getElementById('modal-tambah-titik').classList.remove('hidden')" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-brand-navy hover:bg-blue-900 text-white text-xs font-semibold shadow-sm transition self-start sm:self-auto">
+            <span class="material-symbols-outlined text-[18px]">add_location</span>
+            <span>Tambah Titik Macet Baru</span>
+        </button>
+    </div>
+
+    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <form id="filter-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div>
+                <label class="block font-semibold text-slate-700 mb-1" for="q">Pencarian Ruas / Catatan</label>
+                <div class="relative">
+                    <input type="text" id="q" name="q" placeholder="Contoh: Raden Intan, MBK..." class="w-full rounded-lg border-slate-300 text-xs pl-8 pr-3 py-2"/>
+                    <span class="material-symbols-outlined text-slate-400 text-[18px] absolute left-2.5 top-2">search</span>
+                </div>
+            </div>
+
+            <div>
+                <label class="block font-semibold text-slate-700 mb-1" for="kecamatan">Kecamatan</label>
+                <select id="kecamatan" name="kecamatan" class="w-full rounded-lg border-slate-300 text-xs px-3 py-2">
+                    <option value="Semua">Semua Kecamatan</option>
+                    <option value="Kedaton">Kedaton</option>
+                    <option value="Way Halim">Way Halim</option>
+                    <option value="Tanjung Karang Pusat">Tanjung Karang Pusat</option>
+                    <option value="Tanjung Karang Timur">Tanjung Karang Timur</option>
+                    <option value="Tanjung Karang Barat">Tanjung Karang Barat</option>
+                    <option value="Rajabasa">Rajabasa</option>
+                    <option value="Sukarame">Sukarame</option>
+                    <option value="Sukabumi">Sukabumi</option>
+                    <option value="Enggal">Enggal</option>
+                    <option value="Teluk Betung Utara">Teluk Betung Utara</option>
+                    <option value="Teluk Betung Selatan">Teluk Betung Selatan</option>
+                    <option value="Teluk Betung Barat">Teluk Betung Barat</option>
+                    <option value="Bumi Waras">Bumi Waras</option>
+                    <option value="Kedamaian">Kedamaian</option>
+                    <option value="Kemiling">Kemiling</option>
+                    <option value="Langkapura">Langkapura</option>
+                    <option value="Labuhan Ratu">Labuhan Ratu</option>
+                    <option value="Panjang">Panjang</option>
+                    <option value="Tanjung Senang">Tanjung Senang</option>
+                    <option value="Teluk Betung Timur">Teluk Betung Timur</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block font-semibold text-slate-700 mb-1" for="kepadatan">Tingkat Kepadatan</label>
+                <select id="kepadatan" name="kepadatan" class="w-full rounded-lg border-slate-300 text-xs px-3 py-2">
+                    <option value="Semua">Semua Tingkat</option>
+                    <option value="macet_parah">Macet Parah (&lt;5 km/h)</option>
+                    <option value="macet">Macet (5-20 km/h)</option>
+                    <option value="padat">Padat (20-40 km/h)</option>
+                    <option value="lancar">Lancar (&gt;40 km/h)</option>
+                </select>
+            </div>
+
+            <div class="flex items-end gap-2">
+                <button type="submit" class="flex-1 py-2 px-3 rounded-lg bg-brand-navy hover:bg-blue-900 text-white font-semibold transition text-xs flex items-center justify-center gap-1">
+                    <span class="material-symbols-outlined text-[16px]">filter_alt</span>
+                    <span>Terapkan Filter</span>
+                </button>
+                <button type="button" onclick="resetFilter()" class="py-2 px-3 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 font-medium text-xs">Reset</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-600">
+                Menampilkan <strong id="spot-count">15</strong> titik kemacetan terdaftar
+            </span>
+            <span class="text-[11px] font-mono text-slate-400">Sinkronisasi Data Bandar Lampung</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+                    <tr>
+                        <th class="py-3.5 px-4">Nama Ruas &amp; Wilayah</th>
+                        <th class="py-3.5 px-4">Koordinat GPS</th>
+                        <th class="py-3.5 px-4">Kepadatan</th>
+                        <th class="py-3.5 px-4">Status</th>
+                        <th class="py-3.5 px-4">Antrean &amp; Kecepatan</th>
+                        <th class="py-3.5 px-4">Penyebab</th>
+                        <th class="py-3.5 px-4 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="spots-tbody" class="divide-y divide-slate-100">
+                    <tr class="hover:bg-slate-50/70 transition spot-row" data-ruas="jl. teuku umar (kedaton - pasar koga)" data-kecamatan="Kedaton" data-kepadatan="macet_parah">
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">
+                            <span class="block text-slate-900 font-bold">Jl. Teuku Umar (Kedaton - Pasar Koga)</span>
+                            <span class="text-[11px] text-slate-500 font-normal">Kecamatan: Kedaton</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-[11px] text-slate-600">-5.3857, 105.2592</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-bold">Macet Parah</span></td>
+                        <td class="py-3.5 px-4"><span class="inline-flex items-center gap-1 text-teal-700 font-semibold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span> Ditangani</span></td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-mono font-semibold text-rose-600">450m</span>
+                            <span class="text-slate-400">/</span>
+                            <span class="font-mono text-slate-700">8 km/h</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate" title="Volume Kendaraan Jam Sibuk">Volume Kendaraan Jam Sibuk</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button type="button" onclick="deleteSpotRow(this)" class="p-1 rounded text-rose-600 hover:bg-rose-50" title="Hapus Titik">
+                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/70 transition spot-row" data-ruas="jl. z.a. pagar alam (simpang mbk mall boemi kedaton)" data-kecamatan="Kedaton" data-kepadatan="macet">
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">
+                            <span class="block text-slate-900 font-bold">Jl. Z.A. Pagar Alam (Simpang MBK Mall Boemi Kedaton)</span>
+                            <span class="text-[11px] text-slate-500 font-normal">Kecamatan: Kedaton</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-[11px] text-slate-600">-5.3789, 105.2536</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-bold">Macet</span></td>
+                        <td class="py-3.5 px-4"><span class="inline-flex items-center gap-1 text-teal-700 font-semibold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span> Ditangani</span></td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-mono font-semibold text-rose-600">350m</span>
+                            <span class="text-slate-400">/</span>
+                            <span class="font-mono text-slate-700">12 km/h</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate" title="Volume Kendaraan Jam Sibuk">Volume Kendaraan Jam Sibuk</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button type="button" onclick="deleteSpotRow(this)" class="p-1 rounded text-rose-600 hover:bg-rose-50" title="Hapus Titik">
+                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/70 transition spot-row" data-ruas="simpang ki maja - jl. sultan agung" data-kecamatan="Way Halim" data-kepadatan="padat">
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">
+                            <span class="block text-slate-900 font-bold">Simpang Ki Maja - Jl. Sultan Agung</span>
+                            <span class="text-[11px] text-slate-500 font-normal">Kecamatan: Way Halim</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-[11px] text-slate-600">-5.3872, 105.2711</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Padat</span></td>
+                        <td class="py-3.5 px-4"><span class="inline-flex items-center gap-1 text-amber-700 font-semibold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Dilaporkan</span></td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-mono font-semibold text-rose-600">200m</span>
+                            <span class="text-slate-400">/</span>
+                            <span class="font-mono text-slate-700">22 km/h</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate" title="Parkir Liar &amp; PKL">Parkir Liar &amp; PKL</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button type="button" onclick="deleteSpotRow(this)" class="p-1 rounded text-rose-600 hover:bg-rose-50" title="Hapus Titik">
+                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/70 transition spot-row" data-ruas="jl. raden intan (pos bambu kuning - pasar tengah)" data-kecamatan="Tanjung Karang Pusat" data-kepadatan="macet_parah">
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">
+                            <span class="block text-slate-900 font-bold">Jl. Raden Intan (Pos Bambu Kuning - Pasar Tengah)</span>
+                            <span class="text-[11px] text-slate-500 font-normal">Kecamatan: Tanjung Karang Pusat</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-[11px] text-slate-600">-5.4132, 105.2588</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-bold">Macet Parah</span></td>
+                        <td class="py-3.5 px-4"><span class="inline-flex items-center gap-1 text-teal-700 font-semibold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span> Ditangani</span></td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-mono font-semibold text-rose-600">500m</span>
+                            <span class="text-slate-400">/</span>
+                            <span class="font-mono text-slate-700">5 km/h</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate" title="Parkir Liar &amp; PKL">Parkir Liar &amp; PKL</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button type="button" onclick="deleteSpotRow(this)" class="p-1 rounded text-rose-600 hover:bg-rose-50" title="Hapus Titik">
+                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/70 transition spot-row" data-ruas="jl. ra kartini (central plaza - horison)" data-kecamatan="Tanjung Karang Pusat" data-kepadatan="macet">
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">
+                            <span class="block text-slate-900 font-bold">Jl. RA Kartini (Central Plaza - Horison)</span>
+                            <span class="text-[11px] text-slate-500 font-normal">Kecamatan: Tanjung Karang Pusat</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-[11px] text-slate-600">-5.4168, 105.2562</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-bold">Macet</span></td>
+                        <td class="py-3.5 px-4"><span class="inline-flex items-center gap-1 text-amber-700 font-semibold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Dilaporkan</span></td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-mono font-semibold text-rose-600">300m</span>
+                            <span class="text-slate-400">/</span>
+                            <span class="font-mono text-slate-700">14 km/h</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate" title="Volume Kendaraan Jam Sibuk">Volume Kendaraan Jam Sibuk</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button type="button" onclick="deleteSpotRow(this)" class="p-1 rounded text-rose-600 hover:bg-rose-50" title="Hapus Titik">
+                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/70 transition spot-row" data-ruas="jl. pangeran antasari (simpang kali balau kencana)" data-kecamatan="Kedamaian" data-kepadatan="padat">
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">
+                            <span class="block text-slate-900 font-bold">Jl. Pangeran Antasari (Simpang Kali Balau Kencana)</span>
+                            <span class="text-[11px] text-slate-500 font-normal">Kecamatan: Kedamaian</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-[11px] text-slate-600">-5.4055, 105.2812</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Padat</span></td>
+                        <td class="py-3.5 px-4"><span class="inline-flex items-center gap-1 text-amber-700 font-semibold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Dilaporkan</span></td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-mono font-semibold text-rose-600">180m</span>
+                            <span class="text-slate-400">/</span>
+                            <span class="font-mono text-slate-700">25 km/h</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate" title="Penyempitan Jalan / Proyek">Penyempitan Jalan / Proyek</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button type="button" onclick="deleteSpotRow(this)" class="p-1 rounded text-rose-600 hover:bg-rose-50" title="Hapus Titik">
+                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/70 transition spot-row" data-ruas="jl. soekarno hatta by pass (simpang kalibalok)" data-kecamatan="Sukarame" data-kepadatan="macet">
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">
+                            <span class="block text-slate-900 font-bold">Jl. Soekarno Hatta By Pass (Simpang Kalibalok)</span>
+                            <span class="text-[11px] text-slate-500 font-normal">Kecamatan: Sukarame</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-[11px] text-slate-600">-5.3942, 105.2925</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-bold">Macet</span></td>
+                        <td class="py-3.5 px-4"><span class="inline-flex items-center gap-1 text-teal-700 font-semibold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span> Ditangani</span></td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-mono font-semibold text-rose-600">400m</span>
+                            <span class="text-slate-400">/</span>
+                            <span class="font-mono text-slate-700">10 km/h</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate" title="Kendaraan Mogok / Truk Rusak">Kendaraan Mogok / Truk Rusak</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button type="button" onclick="deleteSpotRow(this)" class="p-1 rounded text-rose-600 hover:bg-rose-50" title="Hapus Titik">
+                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/70 transition spot-row" data-ruas="jl. wolter monginsidi (pengajaran - simpang pemda)" data-kecamatan="Teluk Betung Utara" data-kepadatan="padat">
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">
+                            <span class="block text-slate-900 font-bold">Jl. Wolter Monginsidi (Pengajaran - Simpang Pemda)</span>
+                            <span class="text-[11px] text-slate-500 font-normal">Kecamatan: Teluk Betung Utara</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-[11px] text-slate-600">-5.4285, 105.2541</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Padat</span></td>
+                        <td class="py-3.5 px-4"><span class="inline-flex items-center gap-1 text-emerald-700 font-semibold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Selesai</span></td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-mono font-semibold text-rose-600">150m</span>
+                            <span class="text-slate-400">/</span>
+                            <span class="font-mono text-slate-700">28 km/h</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate" title="Volume Kendaraan Jam Sibuk">Volume Kendaraan Jam Sibuk</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button type="button" onclick="deleteSpotRow(this)" class="p-1 rounded text-rose-600 hover:bg-rose-50" title="Hapus Titik">
+                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/70 transition spot-row" data-ruas="jl. sultan agung (jalur dua way halim)" data-kecamatan="Way Halim" data-kepadatan="lancar">
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">
+                            <span class="block text-slate-900 font-bold">Jl. Sultan Agung (Jalur Dua Way Halim)</span>
+                            <span class="text-[11px] text-slate-500 font-normal">Kecamatan: Way Halim</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-[11px] text-slate-600">-5.3821, 105.2685</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Lancar</span></td>
+                        <td class="py-3.5 px-4"><span class="inline-flex items-center gap-1 text-emerald-700 font-semibold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Selesai</span></td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-mono font-semibold text-rose-600">50m</span>
+                            <span class="text-slate-400">/</span>
+                            <span class="font-mono text-slate-700">38 km/h</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate" title="Volume Kendaraan Jam Sibuk">Volume Kendaraan Jam Sibuk</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button type="button" onclick="deleteSpotRow(this)" class="p-1 rounded text-rose-600 hover:bg-rose-50" title="Hapus Titik">
+                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/70 transition spot-row" data-ruas="jl. z.a. pagar alam (underpass unila - rajabasa)" data-kecamatan="Rajabasa" data-kepadatan="lancar">
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">
+                            <span class="block text-slate-900 font-bold">Jl. Z.A. Pagar Alam (Underpass Unila - Rajabasa)</span>
+                            <span class="text-[11px] text-slate-500 font-normal">Kecamatan: Rajabasa</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-[11px] text-slate-600">-5.3644, 105.2443</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Lancar</span></td>
+                        <td class="py-3.5 px-4"><span class="inline-flex items-center gap-1 text-emerald-700 font-semibold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Selesai</span></td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-mono font-semibold text-rose-600">40m</span>
+                            <span class="text-slate-400">/</span>
+                            <span class="font-mono text-slate-700">42 km/h</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate" title="Volume Kendaraan Jam Sibuk">Volume Kendaraan Jam Sibuk</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button type="button" onclick="deleteSpotRow(this)" class="p-1 rounded text-rose-600 hover:bg-rose-50" title="Hapus Titik">
+                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/70 transition spot-row" data-ruas="jl. jenderal sudirman (tugu adipura / bundaran gajah)" data-kecamatan="Enggal" data-kepadatan="padat">
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">
+                            <span class="block text-slate-900 font-bold">Jl. Jenderal Sudirman (Tugu Adipura / Bundaran Gajah)</span>
+                            <span class="text-[11px] text-slate-500 font-normal">Kecamatan: Enggal</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-[11px] text-slate-600">-5.4215, 105.2605</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Padat</span></td>
+                        <td class="py-3.5 px-4"><span class="inline-flex items-center gap-1 text-amber-700 font-semibold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Dilaporkan</span></td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-mono font-semibold text-rose-600">220m</span>
+                            <span class="text-slate-400">/</span>
+                            <span class="font-mono text-slate-700">20 km/h</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate" title="Volume Kendaraan Jam Sibuk">Volume Kendaraan Jam Sibuk</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button type="button" onclick="deleteSpotRow(this)" class="p-1 rounded text-rose-600 hover:bg-rose-50" title="Hapus Titik">
+                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/70 transition spot-row" data-ruas="jl. yos sudarso (simpang garuntang)" data-kecamatan="Bumi Waras" data-kepadatan="macet">
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">
+                            <span class="block text-slate-900 font-bold">Jl. Yos Sudarso (Simpang Garuntang)</span>
+                            <span class="text-[11px] text-slate-500 font-normal">Kecamatan: Bumi Waras</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-[11px] text-slate-600">-5.4412, 105.2745</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-bold">Macet</span></td>
+                        <td class="py-3.5 px-4"><span class="inline-flex items-center gap-1 text-amber-700 font-semibold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Dilaporkan</span></td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-mono font-semibold text-rose-600">280m</span>
+                            <span class="text-slate-400">/</span>
+                            <span class="font-mono text-slate-700">15 km/h</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate" title="Volume Kendaraan Jam Sibuk">Volume Kendaraan Jam Sibuk</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button type="button" onclick="deleteSpotRow(this)" class="p-1 rounded text-rose-600 hover:bg-rose-50" title="Hapus Titik">
+                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/70 transition spot-row" data-ruas="jl. pramuka (simpang bintang amin kemiling)" data-kecamatan="Kemiling" data-kepadatan="padat">
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">
+                            <span class="block text-slate-900 font-bold">Jl. Pramuka (Simpang Bintang Amin Kemiling)</span>
+                            <span class="text-[11px] text-slate-500 font-normal">Kecamatan: Kemiling</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-[11px] text-slate-600">-5.3795, 105.2289</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Padat</span></td>
+                        <td class="py-3.5 px-4"><span class="inline-flex items-center gap-1 text-emerald-700 font-semibold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Selesai</span></td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-mono font-semibold text-rose-600">160m</span>
+                            <span class="text-slate-400">/</span>
+                            <span class="font-mono text-slate-700">26 km/h</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate" title="Penyempitan Jalan / Proyek">Penyempitan Jalan / Proyek</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button type="button" onclick="deleteSpotRow(this)" class="p-1 rounded text-rose-600 hover:bg-rose-50" title="Hapus Titik">
+                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/70 transition spot-row" data-ruas="jl. pangeran emir m. noor (simpang palapa)" data-kecamatan="Tanjung Karang Barat" data-kepadatan="lancar">
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">
+                            <span class="block text-slate-900 font-bold">Jl. Pangeran Emir M. Noor (Simpang Palapa)</span>
+                            <span class="text-[11px] text-slate-500 font-normal">Kecamatan: Tanjung Karang Barat</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-[11px] text-slate-600">-5.4192, 105.2442</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Lancar</span></td>
+                        <td class="py-3.5 px-4"><span class="inline-flex items-center gap-1 text-emerald-700 font-semibold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Selesai</span></td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-mono font-semibold text-rose-600">30m</span>
+                            <span class="text-slate-400">/</span>
+                            <span class="font-mono text-slate-700">40 km/h</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate" title="Volume Kendaraan Jam Sibuk">Volume Kendaraan Jam Sibuk</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button type="button" onclick="deleteSpotRow(this)" class="p-1 rounded text-rose-600 hover:bg-rose-50" title="Hapus Titik">
+                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/70 transition spot-row" data-ruas="jl. brigjen katamso (simpur center)" data-kecamatan="Tanjung Karang Pusat" data-kepadatan="macet_parah">
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">
+                            <span class="block text-slate-900 font-bold">Jl. Brigjen Katamso (Simpur Center)</span>
+                            <span class="text-[11px] text-slate-500 font-normal">Kecamatan: Tanjung Karang Pusat</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-[11px] text-slate-600">-5.4150, 105.2575</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-bold">Macet Parah</span></td>
+                        <td class="py-3.5 px-4"><span class="inline-flex items-center gap-1 text-teal-700 font-semibold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span> Ditangani</span></td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-mono font-semibold text-rose-600">380m</span>
+                            <span class="text-slate-400">/</span>
+                            <span class="font-mono text-slate-700">6 km/h</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate" title="Parkir Liar &amp; PKL">Parkir Liar &amp; PKL</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button type="button" onclick="deleteSpotRow(this)" class="p-1 rounded text-rose-600 hover:bg-rose-50" title="Hapus Titik">
+                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah Titik Macet Baru -->
+<div id="modal-tambah-titik" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-lg w-full p-6">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <h2 class="text-sm font-bold text-slate-900">Tambah Titik Macet Baru</h2>
+            <button type="button" onclick="document.getElementById('modal-tambah-titik').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+                <span class="material-symbols-outlined text-[20px]">close</span>
+            </button>
+        </div>
+        <form id="form-tambah-titik" class="space-y-3.5 text-xs">
+            <div>
+                <label class="block font-semibold text-slate-700 mb-1" for="ruas_id">Pilih Ruas Jalan Master</label>
+                <select id="ruas_id" name="ruas_id" required class="w-full rounded-lg border-slate-300 text-xs px-3 py-2">
+                        <option value="Jl. Teuku Umar (Kedaton - Pasar Koga)" data-kecamatan="Kedaton">Jl. Teuku Umar (Kedaton - Pasar Koga) (Kedaton)</option>
+                        <option value="Jl. Z.A. Pagar Alam (Simpang MBK Mall Boemi Kedaton)" data-kecamatan="Kedaton">Jl. Z.A. Pagar Alam (Simpang MBK Mall Boemi Kedaton) (Kedaton)</option>
+                        <option value="Simpang Ki Maja - Jl. Sultan Agung" data-kecamatan="Way Halim">Simpang Ki Maja - Jl. Sultan Agung (Way Halim)</option>
+                        <option value="Jl. Raden Intan (Pos Bambu Kuning - Pasar Tengah)" data-kecamatan="Tanjung Karang Pusat">Jl. Raden Intan (Pos Bambu Kuning - Pasar Tengah) (Tanjung Karang Pusat)</option>
+                        <option value="Jl. RA Kartini (Central Plaza - Horison)" data-kecamatan="Tanjung Karang Pusat">Jl. RA Kartini (Central Plaza - Horison) (Tanjung Karang Pusat)</option>
+                        <option value="Jl. Pangeran Antasari (Simpang Kali Balau Kencana)" data-kecamatan="Kedamaian">Jl. Pangeran Antasari (Simpang Kali Balau Kencana) (Kedamaian)</option>
+                        <option value="Jl. Soekarno Hatta By Pass (Simpang Kalibalok)" data-kecamatan="Sukarame">Jl. Soekarno Hatta By Pass (Simpang Kalibalok) (Sukarame)</option>
+                        <option value="Jl. Wolter Monginsidi (Pengajaran - Simpang Pemda)" data-kecamatan="Teluk Betung Utara">Jl. Wolter Monginsidi (Pengajaran - Simpang Pemda) (Teluk Betung Utara)</option>
+                        <option value="Jl. Sultan Agung (Jalur Dua Way Halim)" data-kecamatan="Way Halim">Jl. Sultan Agung (Jalur Dua Way Halim) (Way Halim)</option>
+                        <option value="Jl. Z.A. Pagar Alam (Underpass Unila - Rajabasa)" data-kecamatan="Rajabasa">Jl. Z.A. Pagar Alam (Underpass Unila - Rajabasa) (Rajabasa)</option>
+                        <option value="Jl. Jenderal Sudirman (Tugu Adipura / Bundaran Gajah)" data-kecamatan="Enggal">Jl. Jenderal Sudirman (Tugu Adipura / Bundaran Gajah) (Enggal)</option>
+                        <option value="Jl. Yos Sudarso (Simpang Garuntang)" data-kecamatan="Bumi Waras">Jl. Yos Sudarso (Simpang Garuntang) (Bumi Waras)</option>
+                        <option value="Jl. Pramuka (Simpang Bintang Amin Kemiling)" data-kecamatan="Kemiling">Jl. Pramuka (Simpang Bintang Amin Kemiling) (Kemiling)</option>
+                        <option value="Jl. Pangeran Emir M. Noor (Simpang Palapa)" data-kecamatan="Tanjung Karang Barat">Jl. Pangeran Emir M. Noor (Simpang Palapa) (Tanjung Karang Barat)</option>
+                        <option value="Jl. Brigjen Katamso (Simpur Center)" data-kecamatan="Tanjung Karang Pusat">Jl. Brigjen Katamso (Simpur Center) (Tanjung Karang Pusat)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block font-semibold text-slate-700 mb-1" for="penyebab_id">Penyebab Kemacetan</label>
+                <select id="penyebab_id" name="penyebab_id" class="w-full rounded-lg border-slate-300 text-xs px-3 py-2">
+                        <option value="Volume Kendaraan Jam Sibuk">Volume Kendaraan Jam Sibuk</option>
+                        <option value="Penyempitan Jalan / Proyek">Penyempitan Jalan / Proyek</option>
+                        <option value="Parkir Liar &amp; PKL">Parkir Liar &amp; PKL</option>
+                        <option value="Kecelakaan Lalu Lintas">Kecelakaan Lalu Lintas</option>
+                        <option value="Kendaraan Mogok / Truk Rusak">Kendaraan Mogok / Truk Rusak</option>
+                        <option value="Persilangan Kereta Api">Persilangan Kereta Api</option>
+                        <option value="Lampu Lalu Lintas / Traffic Light Error">Lampu Lalu Lintas / Traffic Light Error</option>
+                        <option value="Genangan Air Hujan">Genangan Air Hujan</option>
+                </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1" for="latitude">Latitude (Bandar Lampung)</label>
+                    <input type="number" step="any" id="latitude" name="latitude" required value="-5.413200" class="w-full rounded-lg border-slate-300 text-xs px-3 py-2 font-mono"/>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1" for="longitude">Longitude (Bandar Lampung)</label>
+                    <input type="number" step="any" id="longitude" name="longitude" required value="105.258800" class="w-full rounded-lg border-slate-300 text-xs px-3 py-2 font-mono"/>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1" for="kepadatan_input">Tingkat Kepadatan</label>
+                    <select id="kepadatan_input" name="kepadatan" class="w-full rounded-lg border-slate-300 text-xs px-3 py-2">
+                        <option value="macet_parah">Macet Parah (&lt;5 km/h)</option>
+                        <option value="macet" selected>Macet (5-20 km/h)</option>
+                        <option value="padat">Padat (20-40 km/h)</option>
+                        <option value="lancar">Lancar (&gt;40 km/h)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1" for="status">Status Penanganan</label>
+                    <select id="status" name="status" class="w-full rounded-lg border-slate-300 text-xs px-3 py-2">
+                        <option value="dilaporkan" selected>Dilaporkan</option>
+                        <option value="ditangani">Ditangani</option>
+                        <option value="selesai">Selesai</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1" for="panjang_antrean_meter">Perkiraan Antrean (Meter)</label>
+                    <input type="number" id="panjang_antrean_meter" name="panjang_antrean_meter" value="250" class="w-full rounded-lg border-slate-300 text-xs px-3 py-2 font-mono"/>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1" for="kecepatan_rata_rata_kmh">Kecepatan Rerata (km/h)</label>
+                    <input type="number" id="kecepatan_rata_rata_kmh" name="kecepatan_rata_rata_kmh" value="15" class="w-full rounded-lg border-slate-300 text-xs px-3 py-2 font-mono"/>
+                </div>
+            </div>
+            <div>
+                <label class="block font-semibold text-slate-700 mb-1" for="catatan">Catatan / Deskripsi Lapangan</label>
+                <textarea id="catatan" name="catatan" rows="2" placeholder="Catatan kondisi lalu lintas..." class="w-full rounded-lg border-slate-300 text-xs px-3 py-2"></textarea>
+            </div>
+            <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+                <button type="button" onclick="document.getElementById('modal-tambah-titik').classList.add('hidden')" class="px-3 py-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium">Batal</button>
+                <button type="submit" class="px-4 py-2 rounded-lg bg-brand-navy hover:bg-blue-900 text-white font-medium">Simpan Titik Macet</button>
+            </div>
+        </form>
+    </div>
+</div>
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="w-full bg-white border-t border-slate-200 py-4 px-4 sm:px-6 lg:px-8 mt-auto shadow-sm">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+                <p class="text-xs sm:text-sm font-semibold text-slate-700">
+                    Copyright©2026 by Firman Alfasya Arief dan Dr. Erliyan Redy Susanto, M.Kom
+                </p>
+                <p class="text-[11px] text-slate-500 font-medium">
+                    Dinas Perhubungan &amp; Satlantas Polresta Bandar Lampung | Dikembangkan bersama Universitas Teknokrat Indonesia
+                </p>
+            </div>
+        </footer>
+
+        <!-- BOTTOM MOBILE NAVIGATION BAR -->
+        <nav class="lg:hidden fixed bottom-0 inset-x-0 h-16 bg-white border-t border-slate-200 z-50 flex items-center justify-around px-2 shadow-lg">
+                <a href="/templates/admin/dashboard.html" class="flex flex-col items-center justify-center text-xs text-slate-500">
+                    <span class="material-symbols-outlined text-[22px]">dashboard</span>
+                    <span class="text-[10px]">Dashboard</span>
+                </a>
+                <a href="/templates/admin/pengguna.html" class="flex flex-col items-center justify-center text-xs text-slate-500">
+                    <span class="material-symbols-outlined text-[22px]">group</span>
+                    <span class="text-[10px]">Pengguna</span>
+                </a>
+                <a href="/templates/admin/titik_macet.html" class="flex flex-col items-center justify-center text-xs text-brand-navy font-bold">
+                    <span class="material-symbols-outlined text-[22px]">pin_drop</span>
+                    <span class="text-[10px]">Titik Macet</span>
+                </a>
+                <a href="/templates/admin/audit.html" class="flex flex-col items-center justify-center text-xs text-slate-500">
+                    <span class="material-symbols-outlined text-[22px]">security</span>
+                    <span class="text-[10px]">Audit</span>
+                </a>
+        </nav>
+    </div>
+
+<script>
+function applyFilter() {
+    const q = document.getElementById('q').value.trim().toLowerCase();
+    const kec = document.getElementById('kecamatan').value;
+    const kep = document.getElementById('kepadatan').value;
+    let visible = 0;
+    document.querySelectorAll('.spot-row').forEach(row => {
+        const matchQ = !q || row.dataset.ruas.includes(q);
+        const matchKec = kec === 'Semua' || row.dataset.kecamatan === kec;
+        const matchKep = kep === 'Semua' || row.dataset.kepadatan === kep;
+        if (matchQ && matchKec && matchKep) {
+            row.classList.remove('hidden');
+            visible++;
+        } else {
+            row.classList.add('hidden');
+        }
+    });
+    document.getElementById('spot-count').textContent = visible;
+}
+
+document.getElementById('filter-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    applyFilter();
+});
+
+function resetFilter() {
+    document.getElementById('q').value = '';
+    document.getElementById('kecamatan').value = 'Semua';
+    document.getElementById('kepadatan').value = 'Semua';
+    applyFilter();
+}
+
+function deleteSpotRow(btn) {
+    if (confirm('Apakah Anda yakin ingin menghapus titik macet ini?')) {
+        btn.closest('tr').remove();
+        applyFilter();
+    }
+}
+
+document.getElementById('form-tambah-titik').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const ruasSel = document.getElementById('ruas_id');
+    const ruas = ruasSel.value;
+    const kec = ruasSel.options[ruasSel.selectedIndex].dataset.kecamatan;
+    const penyebab = document.getElementById('penyebab_id').value;
+    const lat = parseFloat(document.getElementById('latitude').value).toFixed(4);
+    const lng = parseFloat(document.getElementById('longitude').value).toFixed(4);
+    const kep = document.getElementById('kepadatan_input').value;
+    const st = document.getElementById('status').value;
+    const antrean = document.getElementById('panjang_antrean_meter').value;
+    const kecp = document.getElementById('kecepatan_rata_rata_kmh').value;
+
+    const kepBadges = {
+        macet_parah: '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-bold">Macet Parah</span>',
+        macet: '<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-bold">Macet</span>',
+        padat: '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Padat</span>',
+        lancar: '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Lancar</span>'
+    };
+    const stBadges = {
+        ditangani: '<span class="inline-flex items-center gap-1 text-teal-700 font-semibold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span> Ditangani</span>',
+        dilaporkan: '<span class="inline-flex items-center gap-1 text-amber-700 font-semibold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Dilaporkan</span>',
+        selesai: '<span class="inline-flex items-center gap-1 text-emerald-700 font-semibold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Selesai</span>'
+    };
+
+    const tr = document.createElement('tr');
+    tr.className = 'hover:bg-slate-50/70 transition spot-row';
+    tr.dataset.ruas = ruas.toLowerCase();
+    tr.dataset.kecamatan = kec;
+    tr.dataset.kepadatan = kep;
+    tr.innerHTML = `
+        <td class="py-3.5 px-4 font-semibold text-slate-900">
+            <span class="block text-slate-900 font-bold">${ruas}</span>
+            <span class="text-[11px] text-slate-500 font-normal">Kecamatan: ${kec}</span>
+        </td>
+        <td class="py-3.5 px-4 font-mono text-[11px] text-slate-600">${lat}, ${lng}</td>
+        <td class="py-3.5 px-4">${kepBadges[kep]}</td>
+        <td class="py-3.5 px-4">${stBadges[st]}</td>
+        <td class="py-3.5 px-4"><span class="font-mono font-semibold text-rose-600">${antrean}m</span> <span class="text-slate-400">/</span> <span class="font-mono text-slate-700">${kecp} km/h</span></td>
+        <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate">${penyebab}</td>
+        <td class="py-3.5 px-4 text-right"><button type="button" onclick="deleteSpotRow(this)" class="p-1 rounded text-rose-600 hover:bg-rose-50" title="Hapus Titik"><span class="material-symbols-outlined text-[18px]">delete</span></button></td>
+    `;
+    document.getElementById('spots-tbody').prepend(tr);
+    document.getElementById('modal-tambah-titik').classList.add('hidden');
+    applyFilter();
+});
+</script>
+</body>
+</html>
