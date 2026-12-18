@@ -12,27 +12,36 @@
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
 
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        brand: {
-                            navy: '#1E3A8A',
-                            navyDark: '#0f172a',
-                            teal: '#0F766E',
-                            tealLight: '#14b8a6',
-                            maroon: '#881337',
-                            gold: '#D97706',
-                        }
-                    }
-                }
-            }
-        };
-    </script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const form = document.querySelector("form");
+    if (!form) return;
+
+    form.addEventListener("submit", function (e) {
+      // Mencegah form mengirim POST yang memicu HTTP ERROR 405 di Vercel
+      e.preventDefault();
+
+      // Ambil input username (sesuaikan selector jika name/id berbeda)
+      const userInput =
+        form.querySelector('input[type="text"], input[name="username"], input[name="email"]') ||
+        form.querySelector("input");
+      const username = (userInput ? userInput.value : "").trim().toLowerCase();
+
+      // Arahkan langsung ke file HTML dashboard di folder templates/
+      if (username.includes("admin")) {
+        window.location.href = "/templates/admin/dashboard.html";
+      } else if (username.includes("dishub")) {
+        window.location.href = "/templates/dishub/pemantauan.html";
+      } else if (username.includes("polisi") || username.includes("satlantas")) {
+        window.location.href = "/templates/polisi/operasional.html";
+      } else if (username.includes("pimpinan")) {
+        window.location.href = "/templates/pimpinan/dashboard.html";
+      } else {
+        // Default jika input lain diisi
+        window.location.href = "/templates/admin/dashboard.html";
+      }
+    });
+  });
+</script>
 </head>
 <body class="bg-slate-100 font-sans text-slate-800 antialiased min-h-screen">
     <main class="w-full min-h-screen flex flex-col lg:flex-row">
